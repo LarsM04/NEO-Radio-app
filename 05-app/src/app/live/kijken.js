@@ -24,9 +24,11 @@ export default function KijkenScherm() {
   const scroll = useRef(null);
 
   useEffect(() => {
+    const melding = 'De video kan nu niet geladen worden. Probeer het later opnieuw.';
     haalVideoOp()
-      .then(setData)
-      .catch(() => setFout('De video kan nu niet geladen worden. Probeer het later opnieuw.'));
+      // Zonder video (bijvoorbeeld een oude versie van de plugin) de melding, niet eindeloos laden.
+      .then((antwoord) => (antwoord.video ? setData(antwoord) : setFout(melding)))
+      .catch(() => setFout(melding));
   }, []);
 
   const video = gekozen ?? data?.video;
