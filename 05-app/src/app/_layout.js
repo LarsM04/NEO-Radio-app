@@ -29,7 +29,12 @@ export default function RootLayout() {
         screenOptions={{
           headerTintColor: kleuren.zwart,
           headerTitleAlign: 'center',
+          // Op iOS 26 is de kopbalk anders doorzichtig en schuift de pagina eronder.
+          headerTransparent: false,
+          headerStyle: { backgroundColor: kleuren.wit },
           headerLeft: () => <Terug />,
+          // iOS 26 zet knoppen in de kopbalk in een glazen bolletje; het ontwerp heeft gewoon "‹ Terug".
+          unstable_headerLeftItems: () => [{ type: 'custom', element: <Terug />, hidesSharedBackground: true }],
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
