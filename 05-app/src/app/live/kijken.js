@@ -1,67 +1,125 @@
-// Live kijken, zoals in het ontwerpdocument (iPhone · 4): de livestream van YouTube bovenaan,
-// met de naam eronder. De video-id komt uit /neo/v1/video (de nieuwste video van het kanaal),
-// net als op neoradio.nl/live-kijken. "Terugkijken" is een aparte taak.
+// Live kijken, zoals in het ontwerpdocument (iPhone · 4): bovenaan de livestream met het LIVE-label,
+// het NEO-logo en een witte afspeelknop, daaronder "Terugkijken" met de vorige video's.
+// Alles komt uit /neo/v1/video van de eigen plugin (dezelfde video's als op neoradio.nl/live-kijken).
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { haalVideoOp } from '../../api/wordpress';
+import { datumTekst } from '../../components/beheer/hulp';
 import { kleuren } from '../../constants/kleuren';
 
+const LOGO = require('../../../assets/neo-logo.png');
+const WEB = Platform.OS === 'web';
+
+const foto = (video) => `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;
+// "Theo-Logica: Michel Zuijdervliet" -> "Theo-Logica" (het groene labeltje op de kaart).
+const programma = (video) => (video.titel.includes(':') ? video.titel.split(':')[0] : null);
+
 export default function KijkenScherm() {
-  const [video, setVideo] = useState(null);
+  const [data, setData] = useState(null);
   const [fout, setFout] = useState(null);
+  const [gekozen, setGekozen] = useState(null); // een video uit Terugkijken, of null voor de livestream
+  const [speelt, setSpeelt] = useState(false);
+  const scroll = useRef(null);
 
   useEffect(() => {
     haalVideoOp()
-      .then(setVideo)
+      .then(setData)
       .catch(() => setFout('De video kan nu niet geladen worden. Probeer het later opnieuw.'));
   }, []);
 
+  const video = gekozen ?? data?.video;
+
+  // In de browser speelt de video in de app. In Expo Go is er geen iframe, daar opent YouTube.
+  function speel(v) {
+    if (!WEB) {
+      Linking.openURL(`https://www.youtube.com/watch?v=${v.id}`);
+      return;
+    }
+    setGekozen(v === data.video ? null : v);
+    setSpeelt(true);
+    scroll.current?.scrollTo({ y: 0, animated: true });
+  }
+
   return (
-    <ScrollView style={styles.scherm} contentContainerStyle={styles.inhoud}>
+    <ScrollView ref={scroll} style={styles.scherm} contentContainerStyle={styles.inhoud}>
       <View style={styles.video}>
-        {video ? <Speler video={video} /> : !fout && <ActivityIndicator color={kleuren.wit} />}
+        {!video ? (
+          !fout && <ActivityIndicator color={kleuren.wit} />
+        ) : speelt ? (
+          <iframe
+            key={video.id}
+            src={`https://www.youtube.com/embed/${video.id}?autoplay=1&playsinline=1&rel=0`}
+            title={video.titel}
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            style={{ width: '100%', height: '100%', border: 0 }}
+          />
+        ) : (
+          <Pressable
+            onPress={() => speel(video)}
+            accessibilityRole="button"
+            accessibilityLabel={`${video.titel} afspelen`}
+            style={styles.vlak}
+          >
+            <Image source={{ uri: foto(video) }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+            {data.live && !gekozen && (
+              <View style={styles.liveLabel}>
+                <View style={styles.witStipje} />
+                <Text style={styles.liveTekst}>LIVE</Text>
+              </View>
+            )}
+            <View style={styles.logoVak}>
+              <Image source={LOGO} style={styles.logo} resizeMode="contain" accessibilityLabel="NEO Radio" />
+            </View>
+            <View style={styles.speelKnop}>
+              <MaterialCommunityIcons name="play" size={36} color={kleuren.zwart} />
+            </View>
+          </Pressable>
+        )}
       </View>
 
       <View style={styles.tekst}>
         <Text style={styles.titel} accessibilityRole="header">
-          NEO Radio live
+          {gekozen ? gekozen.titel : 'NEO Radio live'}
         </Text>
-        <Text style={styles.ondertitel}>{video ? video.titel : 'Livestream van NEO Radio via YouTube'}</Text>
+        <Text style={styles.ondertitel}>
+          {gekozen ? `Terugkijken · ${datumTekst(gekozen.datum.slice(0, 10))}` : 'Livestream van NEO Radio via YouTube'}
+        </Text>
         {fout && <Text style={styles.fout}>{fout}</Text>}
       </View>
+
+      {data?.terugkijken?.length > 0 && (
+        <View style={styles.terugkijken}>
+          <Text style={styles.kop} accessibilityRole="header">
+            Terugkijken
+          </Text>
+          {data.terugkijken.map((v) => (
+            <Pressable
+              key={v.id}
+              onPress={() => speel(v)}
+              accessibilityRole="button"
+              accessibilityLabel={`${v.titel} afspelen`}
+              style={styles.kaart}
+            >
+              <View style={styles.kaartFoto}>
+                <Image source={{ uri: foto(v) }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+                <View style={styles.kleineKnop}>
+                  <MaterialCommunityIcons name="play" size={22} color={kleuren.zwart} />
+                </View>
+              </View>
+              <View style={styles.kaartTekst}>
+                {programma(v) && <Text style={styles.programma}>{programma(v)}</Text>}
+                <Text style={styles.kaartTitel} numberOfLines={2}>
+                  {v.titel}
+                </Text>
+              </View>
+            </Pressable>
+          ))}
+        </View>
+      )}
     </ScrollView>
-  );
-}
-
-// In de browser (PWA) speelt de video in de pagina. In Expo Go is er geen iframe:
-// daar toont het de foto van de video, en tikken opent YouTube.
-function Speler({ video }) {
-  if (Platform.OS === 'web') {
-    return (
-      <iframe
-        src={`https://www.youtube.com/embed/${video.id}?playsinline=1&rel=0`}
-        title={video.titel}
-        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-        allowFullScreen
-        style={{ width: '100%', height: '100%', border: 0 }}
-      />
-    );
-  }
-
-  return (
-    <Pressable
-      onPress={() => Linking.openURL(`https://www.youtube.com/watch?v=${video.id}`)}
-      accessibilityRole="button"
-      accessibilityLabel={`${video.titel}, open in YouTube`}
-      style={styles.foto}
-    >
-      <Image source={{ uri: `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg` }} style={StyleSheet.absoluteFill} />
-      <View style={styles.speelKnop}>
-        <MaterialCommunityIcons name="play" size={36} color={kleuren.zwart} />
-      </View>
-    </Pressable>
   );
 }
 
@@ -74,6 +132,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 960,
     alignSelf: 'center',
+    paddingBottom: 32,
   },
   video: {
     width: '100%',
@@ -82,11 +141,37 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  foto: {
+  vlak: {
     width: '100%',
     height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  liveLabel: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: kleuren.liveRood,
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  witStipje: { width: 7, height: 7, borderRadius: 4, backgroundColor: kleuren.wit, marginRight: 5 },
+  liveTekst: { color: kleuren.wit, fontWeight: '800', fontSize: 13 },
+  logoVak: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    backgroundColor: kleuren.wit,
+    borderRadius: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+  },
+  logo: {
+    width: 64,
+    height: 26,
   },
   speelKnop: {
     width: 64,
@@ -115,5 +200,55 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: kleuren.liveRood,
     marginTop: 8,
+  },
+  terugkijken: {
+    paddingHorizontal: 16,
+    gap: 16,
+  },
+  kop: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: kleuren.zwart,
+  },
+  kaart: {
+    backgroundColor: kleuren.wit,
+    borderRadius: 16,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
+  kaartFoto: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    backgroundColor: kleuren.zwart,
+  },
+  kleineKnop: {
+    position: 'absolute',
+    right: 12,
+    bottom: 12,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: kleuren.wit,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingLeft: 2,
+  },
+  kaartTekst: {
+    padding: 14,
+    gap: 2,
+  },
+  programma: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#3f7a12', // donkergroen labeltje uit het ontwerp
+  },
+  kaartTitel: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: kleuren.zwart,
   },
 });
