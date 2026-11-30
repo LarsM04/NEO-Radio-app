@@ -63,3 +63,8 @@ export function haalLivescoreOp() {
 export function haalUitslagenOp(klasseId) {
   return haalOp(`/neo/v1/uitslagen?klasse=${klasseId}`, LIVESCORE_URL);
 }
+
+// Live kijken: de nieuwste video van het YouTube-kanaal (ook uit de eigen plugin).
+export function haalVideoOp() {
+  return haalOp('/neo/v1/video', LIVESCORE_URL);
+}
