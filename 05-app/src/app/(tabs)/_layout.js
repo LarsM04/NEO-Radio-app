@@ -10,18 +10,18 @@ import { kleuren } from '../../constants/kleuren';
 import { useTablet } from '../../constants/scherm';
 
 // De knoppen in de zijbalk, in de volgorde van het ontwerp (iPad · 6 en 7).
-// tab = een scherm uit de tabbalk, href = een los scherm (Live luisteren en Live kijken).
+// href = waar de knop heen gaat, tab = welk scherm uit de tabbalk de knop groen maakt.
 const MENU = [
-  { tekst: 'Home', icoon: 'home-outline', tab: 'index' },
-  { tekst: 'Live score', icoon: 'scoreboard-outline', tab: 'livescore' },
-  { tekst: 'Nieuws', icoon: 'newspaper-variant-outline', tab: 'nieuws' },
+  { tekst: 'Home', icoon: 'home-outline', tab: 'index', href: '/' },
+  { tekst: 'Live score', icoon: 'scoreboard-outline', tab: 'livescore', href: '/livescore' },
+  { tekst: 'Nieuws', icoon: 'newspaper-variant-outline', tab: 'nieuws', href: '/nieuws' },
   { tekst: 'Live luisteren', icoon: 'radio', href: '/live/luisteren', live: true },
-  { tekst: 'Info', icoon: 'information-outline', tab: 'info' },
+  { tekst: 'Info', icoon: 'information-outline', tab: 'info', href: '/info' },
   { tekst: 'Live kijken', icoon: 'television-play', href: '/live/kijken' },
 ];
 
 // De zijbalk op de tablet: logo, menu met de volledige namen en onderin de radiospeler.
-function Zijbalk({ state, navigation, insets }) {
+function Zijbalk({ state, insets }) {
   const huidig = state.routes[state.index].name;
 
   return (
@@ -39,7 +39,7 @@ function Zijbalk({ state, navigation, insets }) {
         return (
           <Pressable
             key={item.tekst}
-            onPress={() => (item.tab ? navigation.navigate(item.tab) : router.push(item.href))}
+            onPress={() => router.navigate(item.href)}
             accessibilityRole="link"
             accessibilityState={{ selected: actief }}
             style={[styles.menuKnop, actief && { backgroundColor: kleuren.groen }]}
