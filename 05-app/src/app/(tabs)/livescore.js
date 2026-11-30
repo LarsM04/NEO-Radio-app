@@ -124,7 +124,12 @@ export default function LivescoreScherm() {
 
 function DezeRonde({ data, fout }) {
   const klassen = data?.klassen ?? [];
-  const nogBezig = klassen.some((klasse) => klasse.wedstrijden.some((w) => w.status !== 'afgelopen'));
+  // Na de speeldag "zijn", ook als er geen uitslag is ingevuld.
+  const nu = new Date();
+  const vandaag = `${nu.getFullYear()}-${String(nu.getMonth() + 1).padStart(2, '0')}-${String(nu.getDate()).padStart(2, '0')}`;
+  const nogBezig =
+    klassen[0]?.datum >= vandaag &&
+    klassen.some((klasse) => klasse.wedstrijden.some((w) => w.status !== 'afgelopen'));
 
   return (
     <>
