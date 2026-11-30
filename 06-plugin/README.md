@@ -143,6 +143,7 @@ zodat de app nooit een oude stand krijgt.
 | `GET /wp-json/neo/v1/livescore` | Per klasse de huidige speelronde: de laatste speeldag tot en met vandaag |
 | `GET /wp-json/neo/v1/livescore/html?klasse=` | Hetzelfde als HTML, voor de shortcode. `klasse` mag weg (alle klassen) |
 | `GET /wp-json/neo/v1/uitslagen?klasse={id}` | Alle afgelopen wedstrijden van één klasse, per speeldag, nieuwste bovenaan |
+| `GET /wp-json/neo/v1/video` | De nieuwste video van het YouTube-kanaal (`id`, `titel`, `datum`), voor Live kijken. Vijf minuten in de cache |
 
 Voorbeelden van de antwoorden staan in [`05-app/src/data/`](../05-app/src/data/). Daarmee
 kun je het live-score-scherm bouwen zonder de lokale WordPress.

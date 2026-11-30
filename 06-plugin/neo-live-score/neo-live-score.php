@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       NEO Live Score
  * Description:       Live scores van het amateurvoetbal invoeren en tonen op de website en in de NEO Radio-app. Vervangt Soccer Live Scores.
- * Version:           0.1.2
+ * Version:           0.1.3
  * Requires at least: 6.5
  * Requires PHP:      8.0
  * Author:            Lars Mudde, Sultan Avdi, Duzyano Ramkhelawan
@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'NEO_LS_VERSIE', '0.1.2' );
+define( 'NEO_LS_VERSIE', '0.1.3' );
 define( 'NEO_LS_DB_VERSIE', '4' );
 define( 'NEO_LS_BESTAND', __FILE__ );
 define( 'NEO_LS_PAD', plugin_dir_path( __FILE__ ) );
@@ -20,6 +20,7 @@ require_once NEO_LS_PAD . 'includes/database.php';
 require_once NEO_LS_PAD . 'includes/wedstrijden.php';
 require_once NEO_LS_PAD . 'includes/rest-api.php';
 require_once NEO_LS_PAD . 'includes/rest-beheer.php';
+require_once NEO_LS_PAD . 'includes/rest-video.php';
 require_once NEO_LS_PAD . 'includes/soccer-live-scores.php';
 require_once NEO_LS_PAD . 'includes/shortcode.php';
 
