@@ -27,7 +27,9 @@ function neo_ls_video_route_registreren() {
 }
 
 function neo_ls_rest_video() {
-	$antwoord = get_transient( 'neo_ls_video' );
+	// Eigen sleutel per versie, zodat na een update geen antwoord van de vorige versie uit de cache komt.
+	$sleutel  = 'neo_ls_video_' . NEO_LS_VERSIE;
+	$antwoord = get_transient( $sleutel );
 
 	if ( false === $antwoord ) {
 		$videos = neo_ls_videos( NEO_LS_YOUTUBE_KANAAL );
@@ -36,7 +38,7 @@ function neo_ls_rest_video() {
 		}
 		$antwoord = neo_ls_video_antwoord( $videos, neo_ls_live_id( NEO_LS_YOUTUBE_KANAAL ) );
 		// Vijf minuten bewaren, zodat niet elke bezoeker YouTube aanroept.
-		set_transient( 'neo_ls_video', $antwoord, 5 * MINUTE_IN_SECONDS );
+		set_transient( $sleutel, $antwoord, 5 * MINUTE_IN_SECONDS );
 	}
 
 	return neo_ls_antwoord( $antwoord );
