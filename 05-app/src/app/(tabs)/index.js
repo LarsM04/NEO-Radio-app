@@ -126,7 +126,8 @@ export default function HomeScherm() {
       </Link>
 
       {/* ---------- 2. DE LIVE KIJKEN-KAART ---------- */}
-      <Link href="/live/kijken" asChild>
+      {/* withAnchor: het Live-overzicht komt eronder, zodat de Live-tab daar later weer naartoe kan. */}
+      <Link href="/live/kijken" withAnchor asChild>
         <Pressable style={styles.witteKaart}>
           {/* De foto, met een witte afspeelknop in het midden */}
           <View>

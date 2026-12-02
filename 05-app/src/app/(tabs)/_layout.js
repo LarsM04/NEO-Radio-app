@@ -17,7 +17,7 @@ const MENU = [
   { tekst: 'Nieuws', icoon: 'newspaper-variant-outline', tab: 'nieuws', href: '/nieuws' },
   { tekst: 'Live luisteren', icoon: 'radio', href: '/live/luisteren', live: true },
   { tekst: 'Info', icoon: 'information-outline', tab: 'info', href: '/info' },
-  { tekst: 'Live kijken', icoon: 'television-play', href: '/live/kijken' },
+  { tekst: 'Live kijken', icoon: 'television-play', tab: 'live', href: '/live/kijken' },
 ];
 
 // De zijbalk op de tablet: logo, menu met de volledige namen en onderin de radiospeler.
@@ -150,7 +150,8 @@ export default function TabsLayout() {
       {/* Live score heeft zijn eigen grote titel bovenin, zoals in het ontwerp. */}
       <Tabs.Screen name="livescore" options={{ ...knop('Score', 'scoreboard'), headerShown: false }} />
       <Tabs.Screen name="nieuws" options={knop('Nieuws', 'newspaper-variant')} />
-      <Tabs.Screen name="live" options={knop('Live', 'radio', true)} />
+      {/* Live heeft een eigen Stack met kopbalk (live/_layout.js). */}
+      <Tabs.Screen name="live" options={{ ...knop('Live', 'radio', true), headerShown: false }} />
       <Tabs.Screen name="info" options={knop('Info', 'information')} />
     </Tabs>
   );
