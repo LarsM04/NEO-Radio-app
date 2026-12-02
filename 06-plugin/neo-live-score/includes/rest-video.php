@@ -36,7 +36,10 @@ function neo_ls_rest_video() {
 		if ( is_wp_error( $videos ) ) {
 			return $videos;
 		}
-		$antwoord = neo_ls_video_antwoord( $videos, neo_ls_live_id( NEO_LS_YOUTUBE_KANAAL ) );
+		$live_id  = defined( 'NEO_LS_YOUTUBE_SLEUTEL' )
+			? neo_ls_live_id_api( $videos, NEO_LS_YOUTUBE_SLEUTEL )
+			: neo_ls_live_id( NEO_LS_YOUTUBE_KANAAL );
+		$antwoord = neo_ls_video_antwoord( $videos, $live_id );
 		// Vijf minuten bewaren, zodat niet elke bezoeker YouTube aanroept.
 		set_transient( $sleutel, $antwoord, 5 * MINUTE_IN_SECONDS );
 	}
@@ -110,7 +113,39 @@ function neo_ls_videos( $kanaal ) {
 }
 
 /**
- * De video-id van de uitzending die nu live is, of null.
+ * De video-id van de uitzending die nu live is, of null, via de YouTube Data API.
+ * Een geplande uitzending staat al in de feed, dus de nieuwste 5 video's zijn genoeg.
+ * Kost 1 eenheid per keer (gratis: 10.000 per dag); met de cache van 5 minuten is dat 288 per dag.
+ * De sleutel staat in wp-config.php: define( 'NEO_LS_YOUTUBE_SLEUTEL', '...' ); nooit in de repo.
+ */
+function neo_ls_live_id_api( $videos, $sleutel ) {
+	$ids      = implode( ',', array_column( array_slice( $videos, 0, 5 ), 'id' ) );
+	$antwoord = wp_remote_get(
+		'https://www.googleapis.com/youtube/v3/videos?part=snippet&id=' . $ids . '&key=' . rawurlencode( $sleutel ),
+		array( 'timeout' => 10 )
+	);
+	if ( is_wp_error( $antwoord ) || 200 !== wp_remote_retrieve_response_code( $antwoord ) ) {
+		return null;
+	}
+
+	return neo_ls_live_uit_api( json_decode( wp_remote_retrieve_body( $antwoord ), true ) );
+}
+
+/**
+ * Haalt uit het antwoord van videos.list de id van de video die nu live is.
+ */
+function neo_ls_live_uit_api( $data ) {
+	foreach ( $data['items'] ?? array() as $item ) {
+		if ( 'live' === ( $item['snippet']['liveBroadcastContent'] ?? '' ) ) {
+			return $item['id'];
+		}
+	}
+	return null;
+}
+
+/**
+ * De video-id van de uitzending die nu live is, of null. Alleen gebruikt zonder API-sleutel.
+ * Werkt vanaf een laptop, maar niet op de testsite: YouTube geeft servers daar een andere pagina (2 december).
  * shortcut: leest de pagina youtube.com/channel/.../live, omdat de feed niet zegt wat live is.
  * Verandert YouTube die pagina, dan geeft dit null en toont de app de nieuwste video zonder LIVE-label.
  * Echt oplossen kan met de YouTube Data API (search.list met eventType=live), maar die vraagt een API-sleutel.
