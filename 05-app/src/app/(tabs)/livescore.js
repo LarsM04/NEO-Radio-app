@@ -12,6 +12,7 @@ import { haalKlassenOp, haalLivescoreOp, haalUitslagenOp } from '../../api/wordp
 import { beheerKleuren as k, datumTekst, tijd } from '../../components/beheer/hulp';
 import { ClubLogo, Keuzes } from '../../components/beheer/onderdelen';
 import { useTablet } from '../../constants/scherm';
+import { vandaag } from '../../lib/livescore';
 
 const GEEL = '#f5c400';
 
@@ -125,10 +126,8 @@ export default function LivescoreScherm() {
 function DezeRonde({ data, fout }) {
   const klassen = data?.klassen ?? [];
   // Na de speeldag "zijn", ook als er geen uitslag is ingevuld.
-  const nu = new Date();
-  const vandaag = `${nu.getFullYear()}-${String(nu.getMonth() + 1).padStart(2, '0')}-${String(nu.getDate()).padStart(2, '0')}`;
   const nogBezig =
-    klassen[0]?.datum >= vandaag &&
+    klassen[0]?.datum >= vandaag() &&
     klassen.some((klasse) => klasse.wedstrijden.some((w) => w.status !== 'afgelopen'));
 
   return (
