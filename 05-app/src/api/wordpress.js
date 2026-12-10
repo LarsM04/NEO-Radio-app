@@ -4,6 +4,8 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
+import { rondVergetenAf } from '../lib/livescore';
+
 const BASIS_URL = 'https://www.neoradio.nl/wp-json';
 
 // Het adres waar Expo Go de app vandaan haalt, bijvoorbeeld "192.168.1.20" of "localhost".
@@ -57,7 +59,7 @@ export function haalKlassenOp() {
 }
 
 export function haalLivescoreOp() {
-  return haalOp('/neo/v1/livescore', LIVESCORE_URL);
+  return haalOp('/neo/v1/livescore', LIVESCORE_URL).then((data) => rondVergetenAf(data));
 }
 
 export function haalUitslagenOp(klasseId) {

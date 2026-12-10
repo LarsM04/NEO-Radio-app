@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { haalNieuwsOp } from '../../api/wordpress';
-import { K, RUBRIEKEN, maakDatum, naarBericht } from '../../lib/nieuwsHelpers';
+import { haalNieuwsOp } from '../../../api/wordpress';
+import { K, RUBRIEKEN, maakDatum, naarBericht } from '../../../lib/nieuwsHelpers';
 
 export default function NieuwsScherm() {
   const [berichten, setBerichten] = useState([]);
@@ -40,14 +40,14 @@ export default function NieuwsScherm() {
       </View>
 
       {laden ? (
-        <ActivityIndicator style={{ marginTop: 40 }} size="large" color={K.donkergroen} />
+        <ActivityIndicator style={{ marginTop: 40 }} size="large" color={K.groen} />
       ) : fout ? (
         <Text style={s.leeg}>{fout}</Text>
       ) : (
         <FlatList
           data={berichten}
           keyExtractor={(b) => b.id}
-          contentContainerStyle={{ padding: 16, paddingBottom: 140 }}
+          contentContainerStyle={s.lijst}
           ListEmptyComponent={<Text style={s.leeg}>Er is nog geen nieuws in deze rubriek.</Text>}
           renderItem={({ item }) => (
             <Link href={`/nieuws/${item.id}`} asChild>
@@ -84,12 +84,13 @@ const s = StyleSheet.create({
   },
   knopActief: { backgroundColor: K.groen, borderColor: K.groen },
   knopTekst: { fontSize: 16, fontWeight: '700', color: K.zwart },
+  lijst: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: 16, paddingBottom: 140 },
   kaart: {
     backgroundColor: K.wit, borderRadius: 16, marginBottom: 16, overflow: 'hidden', elevation: 4,
     shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 6 },
   },
   foto: { width: '100%', aspectRatio: 16 / 9 },
-  rubriek: { color: K.donkergroen, fontWeight: '700', fontSize: 14, marginBottom: 6 },
+  rubriek: { color: K.grijs, fontWeight: '700', fontSize: 14, marginBottom: 6 },
   titel: { color: K.zwart, fontWeight: '800', fontSize: 20, lineHeight: 26 },
   rij: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14, minHeight: 32 },
   datum: { color: K.grijs, fontSize: 14 },

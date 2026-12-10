@@ -1,14 +1,12 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { haalBerichtOp } from '../../api/wordpress';
-import { K, maakDatum, naarBericht } from '../../lib/nieuwsHelpers';
+import { haalBerichtOp } from '../../../api/wordpress';
+import { K, maakDatum, naarBericht } from '../../../lib/nieuwsHelpers';
 
 export default function NieuwsberichtScherm() {
   const { id } = useLocalSearchParams();
-  const router = useRouter();
   const [bericht, setBericht] = useState(null);
   const [laden, setLaden] = useState(true);
   const [fout, setFout] = useState(null);
@@ -21,47 +19,54 @@ export default function NieuwsberichtScherm() {
   }, [id]);
 
   return (
-    <SafeAreaView style={s.scherm} edges={['top']}>
-      <Stack.Screen options={{ headerShown: false }} />
-      <Pressable onPress={() => router.back()} style={s.terug} accessibilityRole="button" accessibilityLabel="Terug">
-        <Text style={s.terugTekst}>‹ Terug</Text>
-      </Pressable>
-
+    <View style={s.scherm}>
       {laden ? (
-        <ActivityIndicator style={{ marginTop: 40 }} size="large" color={K.donkergroen} />
+        <ActivityIndicator style={{ marginTop: 40 }} size="large" color={K.groen} />
       ) : !bericht ? (
         <Text style={s.leeg}>{fout ?? 'Dit bericht is niet gevonden.'}</Text>
       ) : (
-        <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
+        <ScrollView contentContainerStyle={s.inhoud}>
           {bericht.afbeelding && <Image source={{ uri: bericht.afbeelding }} style={s.foto} />}
           <View style={{ padding: 16 }}>
             <View style={s.pil}><Text style={s.pilTekst}>{bericht.rubriek}</Text></View>
             <Text style={s.titel} accessibilityRole="header">{bericht.titel}</Text>
             <Text style={s.meta}>{maakDatum(bericht.datum)} · door {bericht.auteur}</Text>
             <View style={s.lijn} />
-            {bericht.alineas.map((a, i) => (
-              <Text key={i} style={s.tekst}>{a}</Text>
-            ))}
+            {bericht.blokken.map(({ soort, tekst }, i) =>
+              soort === 'kop' ? (
+                <Text key={i} style={s.tussenkop} accessibilityRole="header">{tekst}</Text>
+              ) : soort === 'punt' ? (
+                <View key={i} style={s.punt}>
+                  <Text style={s.tekst}>•</Text>
+                  <Text style={[s.tekst, { flex: 1 }]}>{tekst}</Text>
+                </View>
+              ) : (
+                // De eerste alinea is de inleiding: dikgedrukt, zodat je snel weet waar het over gaat.
+                <Text key={i} style={[s.tekst, i === 0 && s.inleiding]}>{tekst}</Text>
+              )
+            )}
           </View>
         </ScrollView>
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
   scherm: { flex: 1, backgroundColor: K.wit },
-  terug: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 16 },
-  terugTekst: { color: K.donkergroen, fontWeight: '700', fontSize: 17 },
+  inhoud: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingBottom: 140 },
   foto: { width: '100%', aspectRatio: 16 / 9 },
   pil: {
     alignSelf: 'flex-start', backgroundColor: K.licht, borderColor: K.rand, borderWidth: 1,
     borderRadius: 20, paddingHorizontal: 14, paddingVertical: 6, marginBottom: 14,
   },
-  pilTekst: { color: K.donkergroen, fontWeight: '700', fontSize: 15 },
+  pilTekst: { color: K.zwart, fontWeight: '700', fontSize: 15 },
   titel: { fontSize: 30, lineHeight: 36, fontWeight: '800', color: K.zwart },
   meta: { fontSize: 15, color: K.grijs, marginTop: 12 },
   lijn: { height: 1, backgroundColor: K.rand, marginVertical: 18 },
-  tekst: { fontSize: 18, lineHeight: 28, color: K.zwart, marginBottom: 16 },
+  tekst: { fontSize: 20, lineHeight: 31, color: K.zwart, marginBottom: 20 },
+  inleiding: { fontWeight: '700' },
+  tussenkop: { fontSize: 24, lineHeight: 30, fontWeight: '800', color: K.zwart, marginTop: 16, marginBottom: 8 },
+  punt: { flexDirection: 'row', gap: 10 },
   leeg: { fontSize: 17, color: K.grijs, textAlign: 'center', marginTop: 40, paddingHorizontal: 16 },
 });
