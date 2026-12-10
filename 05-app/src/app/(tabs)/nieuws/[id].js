@@ -2,9 +2,9 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { haalBerichtOp } from '../../../api/wordpress';
+import { bewaardNieuws, haalBerichtOp } from '../../../api/wordpress';
 import Foutmelding from '../../../components/Foutmelding';
-import { K, maakDatum, naarBericht } from '../../../lib/nieuwsHelpers';
+import { K, RUBRIEKEN, maakDatum, naarBericht } from '../../../lib/nieuwsHelpers';
 
 export default function NieuwsberichtScherm() {
   const { id } = useLocalSearchParams();
@@ -13,10 +13,13 @@ export default function NieuwsberichtScherm() {
   const [poging, setPoging] = useState(0); // telt op bij "Opnieuw proberen"
 
   useEffect(() => {
-    setLaden(true);
+    // Stond het bericht in een lijst, dan hebben we de tekst al en hoef je niet te wachten.
+    const bewaard = RUBRIEKEN.flatMap((r) => bewaardNieuws(r.id) ?? []).find((p) => String(p.id) === id);
+    setBericht(bewaard ? naarBericht(bewaard) : null);
+    setLaden(!bewaard);
     haalBerichtOp(id)
       .then((p) => setBericht(naarBericht(p)))
-      .catch(() => setBericht(null))
+      .catch(() => {}) // dan blijft staan wat er stond, of komt de foutmelding
       .finally(() => setLaden(false));
   }, [id, poging]);
 

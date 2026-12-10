@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { haalNieuwsOp } from '../../../api/wordpress';
+import { bewaardNieuws, haalNieuwsOp } from '../../../api/wordpress';
 import Foutmelding from '../../../components/Foutmelding';
 import { useTablet } from '../../../constants/scherm';
 import { K, RUBRIEKEN, maakDatum, naarBericht } from '../../../lib/nieuwsHelpers';
@@ -18,11 +18,14 @@ export default function NieuwsScherm() {
 
   useEffect(() => {
     let actueel = true; // snel wisselen van rubriek: een oud antwoord mag de lijst niet overschrijven
-    setLaden(true);
+    // Eerst het nieuws van de vorige keer, dan hoef je niet te wachten.
+    const bewaard = bewaardNieuws(rubriek.id);
+    setBerichten((bewaard ?? []).map(naarBericht));
+    setLaden(!bewaard);
     setFout(false);
     haalNieuwsOp(rubriek.id)
       .then((lijst) => actueel && setBerichten(lijst.map(naarBericht)))
-      .catch(() => actueel && setFout(true))
+      .catch(() => actueel && !bewaard && setFout(true))
       .finally(() => actueel && setLaden(false));
     return () => { actueel = false; };
   }, [rubriek, poging]);
