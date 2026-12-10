@@ -9,17 +9,19 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Link, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { haalLivescoreOp, haalNieuwsOp } from '../../api/wordpress';
 import { kleuren } from '../../constants/kleuren';
+import { useTablet } from '../../constants/scherm';
 
 // Een paar extra kleuren uit het ontwerp die nog niet in kleuren.js staan.
-const donkergroen = '#355f13'; // voor groene tekst op een lichte achtergrond
 const lichtgroen = '#f3f6ee'; // achtergrond van de uitslag-kaartjes
 const randGroen = '#e3ead8'; // dunne randjes
 
-// Hoeveel uitslagen we op Home laten zien. De rest staat op het Score-scherm.
+// Hoeveel uitslagen we op Home laten zien (telefoon en tablet). De rest staat op het Score-scherm.
 const AANTAL_UITSLAGEN = 3;
+const AANTAL_UITSLAGEN_TABLET = 6;
 
 // De tekst rechtsboven in een uitslag-kaartje, bijvoorbeeld "Afgelopen" of "Live 67'".
 function statusTekst(wedstrijd) {
@@ -60,6 +62,12 @@ function mooieDatum(datum) {
 }
 
 export default function HomeScherm() {
+  // Op de tablet staan de kaarten naast elkaar in kolommen (ontwerp iPad · 6).
+  const tablet = useTablet();
+  const boven = useSafeAreaInsets().top;
+  const kolommen = tablet && styles.kolommen;
+  const kolom = tablet && styles.kolom;
+
   // "state" = het geheugen van het scherm. Verandert het, dan tekent het scherm zichzelf opnieuw.
   const [nieuws, setNieuws] = useState([]); // de nieuwsberichten (eerst een leeg lijstje)
   const [laden, setLaden] = useState(true); // true zolang we nog aan het ophalen zijn
@@ -82,72 +90,81 @@ export default function HomeScherm() {
           // De plugin geeft de wedstrijden per klasse. Wij maken er één lijstje van,
           // en onthouden bij elke wedstrijd de korte naam van de klasse ("2e klasse").
           const wedstrijden = data.klassen.flatMap((klasse) =>
-            klasse.wedstrijden.map((wedstrijd) => ({ ...wedstrijd, klasse: klasse.korte_naam }))
+            klasse.wedstrijden.map((wedstrijd) => ({ ...wedstrijd, klasse: klasse.korte_naam })),
           );
-          setUitslagen(wedstrijden.slice(0, AANTAL_UITSLAGEN));
+          setUitslagen(wedstrijden);
         })
         .catch(() => setUitslagen([])); // geen verbinding? Dan geen uitslagen
-    }, [])
+    }, []),
   );
 
   return (
     // ScrollView = een scherm waar je doorheen kunt scrollen (naar beneden vegen).
-    <ScrollView style={styles.scherm} contentContainerStyle={styles.inhoud}>
+    <ScrollView
+      style={styles.scherm}
+      contentContainerStyle={[styles.inhoud, tablet && styles.inhoudTablet, tablet && { paddingTop: boven + 32 }]}
+    >
       {/* ---------- 1. DE RADIO-KAART ---------- */}
       {/* Link + asChild: de hele kaart wordt een knop naar het scherm Live luisteren. */}
-      <Link href="/live/luisteren" asChild>
-        <Pressable style={styles.radioKaart}>
-          {/* Bovenste regel: het rode LIVE-labeltje en "Nu op NEO Radio" */}
-          <View style={styles.rij}>
-            <View style={styles.liveLabel}>
-              <View style={styles.witStipje} />
-              <Text style={styles.liveTekst}>LIVE</Text>
-            </View>
-            <Text style={styles.nuOp}>Nu op NEO Radio</Text>
-          </View>
-
-          {/* Naam van het programma. Nu nog vast; later komt dit uit WordPress. */}
-          <Text style={styles.programma}>Nathans Nummers</Text>
-          <Text style={styles.radioUitleg}>Luister live mee, waar je ook bent</Text>
-
-          {/* De grote afspeelknop met de groene ring uit het logo */}
-          <View style={[styles.rij, { marginTop: 20 }]}>
-            <View style={styles.groeneRing}>
-              <View style={styles.rodeKnop}>
-                <MaterialCommunityIcons name="play" size={44} color={kleuren.wit} />
+      <View style={kolommen}>
+        <View style={tablet && styles.half}>
+          <Link href="/live/luisteren" withAnchor asChild>
+            <Pressable style={tablet ? styles.radioKaartTablet : styles.radioKaart}>
+              {/* Bovenste regel: het rode LIVE-labeltje en "Nu op NEO Radio" */}
+              <View style={styles.rij}>
+                <View style={styles.liveLabel}>
+                  <View style={styles.witStipje} />
+                  <Text style={styles.liveTekst}>LIVE</Text>
+                </View>
+                <Text style={styles.nuOp}>Nu op NEO Radio</Text>
               </View>
-            </View>
-            <View style={{ marginLeft: 20 }}>
-              <Text style={styles.tikTekst}>Tik om te luisteren</Text>
-              <Text style={styles.openSpeler}>Open de speler ›</Text>
-            </View>
-          </View>
-        </Pressable>
-      </Link>
 
-      {/* ---------- 2. DE LIVE KIJKEN-KAART ---------- */}
-      {/* withAnchor: het Live-overzicht komt eronder, zodat de Live-tab daar later weer naartoe kan. */}
-      <Link href="/live/kijken" withAnchor asChild>
-        <Pressable style={styles.witteKaart}>
-          {/* De foto, met een witte afspeelknop in het midden */}
-          <View>
-            <Image source={require('../../../assets/live-kijken.jpg')} style={styles.foto} />
-            <View style={styles.witteRondje}>
-              <MaterialCommunityIcons name="play" size={32} color={kleuren.zwart} />
-            </View>
-          </View>
+              {/* Naam van het programma. Nu nog vast; later komt dit uit WordPress. */}
+              <Text style={styles.programma}>Nathans Nummers</Text>
+              <Text style={styles.radioUitleg}>Luister live mee, waar je ook bent</Text>
 
-          {/* Onder de foto: icoon, titel, uitleg en een pijltje */}
-          <View style={[styles.rij, { padding: 16 }]}>
-            <MaterialCommunityIcons name="television-play" size={28} color={donkergroen} />
-            <View style={{ flex: 1, marginHorizontal: 12 }}>
-              <Text style={styles.kaartTitel}>Live kijken</Text>
-              <Text style={styles.kaartUitleg}>Livestream, samenvattingen en interviews</Text>
-            </View>
-            <MaterialCommunityIcons name="chevron-right" size={28} color={donkergroen} />
-          </View>
-        </Pressable>
-      </Link>
+              {/* De grote afspeelknop met de groene ring uit het logo */}
+              <View style={[styles.rij, { marginTop: 20 }]}>
+                <View style={styles.groeneRing}>
+                  <View style={styles.rodeKnop}>
+                    <MaterialCommunityIcons name="play" size={44} color={kleuren.wit} />
+                  </View>
+                </View>
+                <View style={{ marginLeft: 20 }}>
+                  <Text style={styles.tikTekst}>Tik om te luisteren</Text>
+                  <Text style={styles.openSpeler}>Open de speler ›</Text>
+                </View>
+              </View>
+            </Pressable>
+          </Link>
+        </View>
+
+        {/* ---------- 2. DE LIVE KIJKEN-KAART ---------- */}
+        {/* withAnchor: het Live-overzicht komt eronder, zodat de Live-tab daar later weer naartoe kan. */}
+        <View style={tablet && styles.half}>
+          <Link href="/live/kijken" withAnchor asChild>
+            <Pressable style={tablet ? styles.kijkenTablet : styles.witteKaart}>
+              {/* De foto, met een witte afspeelknop in het midden */}
+              <View>
+                <Image source={require('../../../assets/live-kijken.jpg')} style={styles.foto} />
+                <View style={styles.witteRondje}>
+                  <MaterialCommunityIcons name="play" size={32} color={kleuren.zwart} />
+                </View>
+              </View>
+
+              {/* Onder de foto: icoon, titel, uitleg en een pijltje */}
+              <View style={[styles.rij, { padding: 16 }]}>
+                <MaterialCommunityIcons name="television-play" size={28} color={kleuren.zwart} />
+                <View style={{ flex: 1, marginHorizontal: 12 }}>
+                  <Text style={styles.kaartTitel}>Live kijken</Text>
+                  <Text style={styles.kaartUitleg}>Livestream, samenvattingen en interviews</Text>
+                </View>
+                <MaterialCommunityIcons name="chevron-right" size={28} color={kleuren.zwart} />
+              </View>
+            </Pressable>
+          </Link>
+        </View>
+      </View>
 
       {/* ---------- 3. UITSLAGEN ---------- */}
       <View style={styles.kopRij}>
@@ -164,33 +181,37 @@ export default function HomeScherm() {
 
       {/* .map() is een "loop": hij doet hetzelfde voor elk ding in het lijstje.
           Hier maakt hij voor elke uitslag één kaartje. Tik je erop, dan ga je naar het Score-scherm. */}
-      {uitslagen?.map((wedstrijd) => {
-        const gepland = wedstrijd.status === 'gepland'; // nog niet begonnen: nog geen goals
-        const live = wedstrijd.status === 'bezig';
+      <View style={kolommen}>
+        {uitslagen?.slice(0, tablet ? AANTAL_UITSLAGEN_TABLET : AANTAL_UITSLAGEN).map((wedstrijd) => {
+          const gepland = wedstrijd.status === 'gepland'; // nog niet begonnen: nog geen goals
+          const live = wedstrijd.status === 'bezig';
 
-        return (
-          <Link key={wedstrijd.id} href="/livescore" asChild>
-            <Pressable style={styles.uitslag}>
-              <View style={styles.kopRij}>
-                <Text style={styles.klasse}>{wedstrijd.klasse}</Text>
-                <Text style={[styles.status, live && styles.liveStatus]}>{statusTekst(wedstrijd)}</Text>
-              </View>
-              {/* Thuisploeg: het clublogo, de naam en de goals */}
-              <View style={styles.teamRij}>
-                <Logo club={wedstrijd.thuis} />
-                <Text style={styles.team}>{wedstrijd.thuis.naam}</Text>
-                <Text style={styles.goals}>{gepland ? '-' : wedstrijd.score.thuis}</Text>
-              </View>
-              {/* Uitploeg: precies hetzelfde */}
-              <View style={styles.teamRij}>
-                <Logo club={wedstrijd.uit} />
-                <Text style={styles.team}>{wedstrijd.uit.naam}</Text>
-                <Text style={styles.goals}>{gepland ? '-' : wedstrijd.score.uit}</Text>
-              </View>
-            </Pressable>
-          </Link>
-        );
-      })}
+          return (
+            <View key={wedstrijd.id} style={kolom}>
+              <Link href="/livescore" asChild>
+                <Pressable style={styles.uitslag}>
+                  <View style={styles.kopRij}>
+                    <Text style={styles.klasse}>{wedstrijd.klasse}</Text>
+                    <Text style={[styles.status, live && styles.liveStatus]}>{statusTekst(wedstrijd)}</Text>
+                  </View>
+                  {/* Thuisploeg: het clublogo, de naam en de goals */}
+                  <View style={styles.teamRij}>
+                    <Logo club={wedstrijd.thuis} />
+                    <Text style={styles.team}>{wedstrijd.thuis.naam}</Text>
+                    <Text style={styles.goals}>{gepland ? '-' : wedstrijd.score.thuis}</Text>
+                  </View>
+                  {/* Uitploeg: precies hetzelfde */}
+                  <View style={styles.teamRij}>
+                    <Logo club={wedstrijd.uit} />
+                    <Text style={styles.team}>{wedstrijd.uit.naam}</Text>
+                    <Text style={styles.goals}>{gepland ? '-' : wedstrijd.score.uit}</Text>
+                  </View>
+                </Pressable>
+              </Link>
+            </View>
+          );
+        })}
+      </View>
 
       {/* ---------- 4. LAATSTE NIEUWS ---------- */}
       <View style={styles.kopRij}>
@@ -203,41 +224,60 @@ export default function HomeScherm() {
       {/* Zijn we nog aan het laden? Dan een draaiend rondje. */}
       {laden ? <ActivityIndicator color={kleuren.groen} style={{ marginTop: 16 }} /> : null}
 
-      {nieuws.map((bericht) => {
-        // De foto van het bericht zit diep verstopt in de data van WordPress.
-        // Het ?. betekent: "als het er is". Zo crasht de app niet als er geen foto is.
-        const fotoUrl = bericht._embedded?.['wp:featuredmedia']?.[0]?.source_url;
+      <View style={kolommen}>
+        {nieuws.map((bericht) => {
+          // De foto van het bericht zit diep verstopt in de data van WordPress.
+          // Het ?. betekent: "als het er is". Zo crasht de app niet als er geen foto is.
+          const fotoUrl = bericht._embedded?.['wp:featuredmedia']?.[0]?.source_url;
 
-        return (
-          <Link key={bericht.id} href={`/nieuws/${bericht.id}`} asChild>
-            <Pressable style={styles.witteKaart}>
-              {fotoUrl ? <Image source={{ uri: fotoUrl }} style={styles.foto} /> : null}
-              <View style={{ padding: 16 }}>
-                <Text style={styles.kaartTitel}>{maakTekstSchoon(bericht.title.rendered)}</Text>
-                <Text style={styles.datum}>{mooieDatum(bericht.date)}</Text>
-              </View>
-            </Pressable>
-          </Link>
-        );
-      })}
+          return (
+            <View key={bericht.id} style={kolom}>
+              <Link href={`/nieuws/${bericht.id}`} withAnchor asChild>
+                <Pressable style={styles.witteKaart}>
+                  {fotoUrl ? <Image source={{ uri: fotoUrl }} style={styles.foto} /> : null}
+                  <View style={{ padding: 16 }}>
+                    <Text style={styles.kaartTitel}>{maakTekstSchoon(bericht.title.rendered)}</Text>
+                    <Text style={styles.datum}>{mooieDatum(bericht.date)}</Text>
+                  </View>
+                </Pressable>
+              </Link>
+            </View>
+          );
+        })}
+      </View>
     </ScrollView>
   );
 }
+
+const ZWARTE_KAART = {
+  backgroundColor: kleuren.zwart,
+  borderRadius: 24, // ronde hoeken
+  padding: 20,
+};
+const WITTE_KAART = {
+  backgroundColor: kleuren.wit,
+  borderRadius: 24,
+  overflow: 'hidden', // knipt de foto af in de ronde hoeken
+  borderWidth: 1,
+  borderColor: randGroen,
+};
 
 // Alle stijlen (kleuren, maten, afstanden) bij elkaar, net als CSS op een website.
 const styles = StyleSheet.create({
   // Het hele scherm
   scherm: { flex: 1, backgroundColor: kleuren.wit },
   inhoud: { padding: 16, paddingBottom: 32 },
+  // Tablet: naast elkaar, de bovenste twee kaarten half en de rest in drie kolommen
+  inhoudTablet: { width: '100%', maxWidth: 1100, alignSelf: 'center', paddingHorizontal: 32 },
+  kolommen: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 },
+  half: { flex: 1 },
+  kolom: { width: '31%', flexGrow: 1, maxWidth: '32%' },
   // Zet dingen naast elkaar (in een rij) in plaats van onder elkaar
   rij: { flexDirection: 'row', alignItems: 'center' },
 
   // 1. Radio-kaart
-  radioKaart: {
-    backgroundColor: kleuren.zwart,
-    borderRadius: 24, // ronde hoeken
-    padding: 20,
-  },
+  radioKaart: ZWARTE_KAART,
+  radioKaartTablet: { ...ZWARTE_KAART, flex: 1, justifyContent: 'center' },
   liveLabel: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -273,15 +313,9 @@ const styles = StyleSheet.create({
   openSpeler: { color: kleuren.groen, fontSize: 17, fontWeight: 'bold', marginTop: 8 },
 
   // 2. Witte kaart (Live kijken en nieuws)
-  witteKaart: {
-    backgroundColor: kleuren.wit,
-    borderRadius: 24,
-    marginTop: 16,
-    overflow: 'hidden', // knipt de foto af in de ronde hoeken
-    borderWidth: 1,
-    borderColor: randGroen,
-  },
-  foto: { width: '100%', height: 200 }, // hele breedte van de kaart, 200 hoog
+  witteKaart: { ...WITTE_KAART, marginTop: 16 },
+  kijkenTablet: WITTE_KAART,
+  foto: { width: '100%', height: 'auto', aspectRatio: 16 / 9 }, // hele breedte van de kaart
   witteRondje: {
     position: 'absolute', // bovenop de foto
     top: '50%',
@@ -302,7 +336,7 @@ const styles = StyleSheet.create({
   // 3. Uitslagen en de koppen
   kopRij: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   kop: { fontSize: 28, fontWeight: '800', color: kleuren.zwart, marginTop: 28 },
-  alles: { fontSize: 17, fontWeight: 'bold', color: donkergroen, marginTop: 28, padding: 8 },
+  alles: { fontSize: 17, fontWeight: 'bold', color: kleuren.zwart, marginTop: 28, padding: 8 },
   onderKop: { fontSize: 15, color: kleuren.grijs, marginBottom: 4 },
   uitslag: {
     backgroundColor: lichtgroen,
