@@ -12,8 +12,10 @@ import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { haalLivescoreOp, haalNieuwsOp } from '../../api/wordpress';
+import { RADIO_TEKST, SpeelKnop } from '../../components/Speler';
 import { kleuren } from '../../constants/kleuren';
 import { useTablet } from '../../constants/scherm';
+import { useRadio } from '../../lib/radio';
 
 // Een paar extra kleuren uit het ontwerp die nog niet in kleuren.js staan.
 const lichtgroen = '#f3f6ee'; // achtergrond van de uitslag-kaartjes
@@ -65,6 +67,7 @@ export default function HomeScherm() {
   // Op de tablet staan de kaarten naast elkaar in kolommen (ontwerp iPad · 6).
   const tablet = useTablet();
   const boven = useSafeAreaInsets().top;
+  const radio = useRadio(); // 'uit', 'laden', 'aan' of 'fout'
   const kolommen = tablet && styles.kolommen;
   const kolom = tablet && styles.kolom;
 
@@ -105,38 +108,37 @@ export default function HomeScherm() {
       contentContainerStyle={[styles.inhoud, tablet && styles.inhoudTablet, tablet && { paddingTop: boven + 32 }]}
     >
       {/* ---------- 1. DE RADIO-KAART ---------- */}
-      {/* Link + asChild: de hele kaart wordt een knop naar het scherm Live luisteren. */}
       <View style={kolommen}>
         <View style={tablet && styles.half}>
-          <Link href="/live/luisteren" withAnchor asChild>
-            <Pressable style={tablet ? styles.radioKaartTablet : styles.radioKaart}>
-              {/* Bovenste regel: het rode LIVE-labeltje en "Nu op NEO Radio" */}
-              <View style={styles.rij}>
-                <View style={styles.liveLabel}>
-                  <View style={styles.witStipje} />
-                  <Text style={styles.liveTekst}>LIVE</Text>
-                </View>
-                <Text style={styles.nuOp}>Nu op NEO Radio</Text>
+          <View style={tablet ? styles.radioKaartTablet : styles.radioKaart}>
+            {/* Bovenste regel: het rode LIVE-labeltje en "Nu op de radio" */}
+            <View style={styles.rij}>
+              <View style={styles.liveLabel}>
+                <View style={styles.witStipje} />
+                <Text style={styles.liveTekst}>LIVE</Text>
               </View>
+              <Text style={styles.nuOp}>Nu op de radio</Text>
+            </View>
 
-              {/* Naam van het programma. Nu nog vast; later komt dit uit WordPress. */}
-              <Text style={styles.programma}>Nathans Nummers</Text>
-              <Text style={styles.radioUitleg}>Luister live mee, waar je ook bent</Text>
+            {/* Nog geen naam van het programma, want die kan de app nu niet weten. */}
+            <Text style={styles.programma}>NEO Radio</Text>
+            <Text style={styles.radioUitleg}>Luister live mee, waar je ook bent</Text>
 
-              {/* De grote afspeelknop met de groene ring uit het logo */}
-              <View style={[styles.rij, { marginTop: 20 }]}>
-                <View style={styles.groeneRing}>
-                  <View style={styles.rodeKnop}>
-                    <MaterialCommunityIcons name="play" size={44} color={kleuren.wit} />
-                  </View>
-                </View>
-                <View style={{ marginLeft: 20 }}>
-                  <Text style={styles.tikTekst}>Tik om te luisteren</Text>
-                  <Text style={styles.openSpeler}>Open de speler ›</Text>
-                </View>
+            {/* De grote afspeelknop met de groene ring uit het logo. De radio begint meteen. */}
+            <View style={[styles.rij, { marginTop: 20 }]}>
+              <View style={styles.groeneRing}>
+                <SpeelKnop grootte={76} />
               </View>
-            </Pressable>
-          </Link>
+              <View style={{ flex: 1, marginLeft: 20 }}>
+                <Text style={styles.tikTekst} accessibilityLiveRegion="polite">
+                  {RADIO_TEKST[radio]}
+                </Text>
+                <Link href="/live/luisteren" withAnchor style={styles.openSpeler}>
+                  Open de speler ›
+                </Link>
+              </View>
+            </View>
+          </View>
         </View>
 
         {/* ---------- 2. DE LIVE KIJKEN-KAART ---------- */}
@@ -301,16 +303,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rodeKnop: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: kleuren.rood,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   tikTekst: { color: kleuren.wit, fontSize: 19, fontWeight: 'bold' },
-  openSpeler: { color: kleuren.groen, fontSize: 17, fontWeight: 'bold', marginTop: 8 },
+  openSpeler: { color: kleuren.groen, fontSize: 17, fontWeight: 'bold', paddingVertical: 10 },
 
   // 2. Witte kaart (Live kijken en nieuws)
   witteKaart: { ...WITTE_KAART, marginTop: 16 },
@@ -331,13 +325,13 @@ const styles = StyleSheet.create({
   },
   kaartTitel: { fontSize: 20, fontWeight: '800', color: kleuren.zwart },
   kaartUitleg: { fontSize: 17, color: kleuren.grijs, marginTop: 2 },
-  datum: { fontSize: 15, color: kleuren.grijs, marginTop: 6 },
+  datum: { fontSize: 17, color: kleuren.grijs, marginTop: 6 },
 
   // 3. Uitslagen en de koppen
   kopRij: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   kop: { fontSize: 28, fontWeight: '800', color: kleuren.zwart, marginTop: 28 },
   alles: { fontSize: 17, fontWeight: 'bold', color: kleuren.zwart, marginTop: 28, padding: 8 },
-  onderKop: { fontSize: 15, color: kleuren.grijs, marginBottom: 4 },
+  onderKop: { fontSize: 17, color: kleuren.grijs, marginBottom: 4 },
   uitslag: {
     backgroundColor: lichtgroen,
     borderRadius: 16,
@@ -346,8 +340,8 @@ const styles = StyleSheet.create({
     padding: 14,
     marginTop: 12,
   },
-  klasse: { fontSize: 14, fontWeight: 'bold', color: kleuren.zwart },
-  status: { fontSize: 14, color: kleuren.grijs },
+  klasse: { fontSize: 17, fontWeight: 'bold', color: kleuren.zwart },
+  status: { fontSize: 17, color: kleuren.grijs },
   liveStatus: { color: kleuren.liveRood, fontWeight: 'bold' }, // rood als de wedstrijd bezig is
   teamRij: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
   logoRondje: { width: 28, height: 28, borderRadius: 14, backgroundColor: kleuren.wit },
