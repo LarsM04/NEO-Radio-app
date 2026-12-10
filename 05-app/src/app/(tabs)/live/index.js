@@ -1,7 +1,7 @@
 import { Link } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { kleuren } from '../../constants/kleuren';
+import { kleuren } from '../../../constants/kleuren';
 
 // Keuzescherm: live luisteren of live kijken.
 export default function LiveScherm() {

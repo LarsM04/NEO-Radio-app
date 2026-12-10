@@ -5,11 +5,11 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { haalVideoOp } from '../../api/wordpress';
-import { datumTekst } from '../../components/beheer/hulp';
-import { kleuren } from '../../constants/kleuren';
+import { haalVideoOp } from '../../../api/wordpress';
+import { datumTekst } from '../../../components/beheer/hulp';
+import { kleuren } from '../../../constants/kleuren';
 
-const LOGO = require('../../../assets/neo-logo.png');
+const LOGO = require('../../../../assets/neo-logo.png');
 const WEB = Platform.OS === 'web';
 
 const foto = (video) => `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;
