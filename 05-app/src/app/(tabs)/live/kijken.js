@@ -26,6 +26,7 @@ const LOGO = require('../../../../assets/neo-logo.png');
 const WEB = Platform.OS === 'web';
 
 const foto = (video) => `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;
+const openYoutube = (video) => Linking.openURL(`https://www.youtube.com/watch?v=${video.id}`);
 // "Theo-Logica: Michel Zuijdervliet" -> "Theo-Logica" (het labeltje op de kaart).
 const programma = (video) => (video.titel.includes(':') ? video.titel.split(':')[0] : null);
 
@@ -34,6 +35,9 @@ export default function KijkenScherm() {
   const [fout, setFout] = useState(null);
   const [gekozen, setGekozen] = useState(null); // een video uit Terugkijken, of null voor de livestream
   const [speelt, setSpeelt] = useState(false);
+  const [klaar, setKlaar] = useState(false); // true als de speler van YouTube geladen is
+  const speler = useRef(null); // de iframe van YouTube
+  const inSpeler = useRef(null); // het id van de video die in de speler zit
   const scroll = useRef(null);
   const tablet = useTablet(); // video links, Terugkijken rechts (ontwerp iPad · 10)
 
@@ -56,15 +60,31 @@ export default function KijkenScherm() {
 
   const video = gekozen ?? data?.video;
 
+  // Geeft de speler van YouTube een opdracht, zoals afspelen of pauzeren.
+  function stuur(func, ...args) {
+    speler.current?.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+  }
+
+  function startSpeler(v) {
+    if (v.id === (inSpeler.current ?? data.video.id)) stuur('playVideo');
+    else stuur('loadVideoById', v.id);
+    inSpeler.current = v.id;
+  }
+
+  useEffect(() => {
+    if (!speelt) stuur('pauseVideo');
+  }, [speelt]);
+
   // In de browser speelt de video in de app. In Expo Go is er geen iframe, daar opent YouTube.
   function speel(v) {
     stopRadio();
     if (!WEB) {
-      Linking.openURL(`https://www.youtube.com/watch?v=${v.id}`);
+      openYoutube(v);
       return;
     }
     setGekozen(v === data.video ? null : v);
     setSpeelt(true);
+    if (klaar) startSpeler(v);
     scroll.current?.scrollTo({ y: 0, animated: true });
   }
 
@@ -72,18 +92,23 @@ export default function KijkenScherm() {
     <ScrollView ref={scroll} style={styles.scherm} contentContainerStyle={[styles.inhoud, tablet && styles.kolommen]}>
       <View style={tablet && styles.links}>
         <View style={[styles.video, tablet && styles.videoTablet]}>
-          {!video ? (
-            !fout && <ActivityIndicator color={kleuren.wit} />
-          ) : speelt ? (
+          {!video && !fout && <ActivityIndicator color={kleuren.wit} />}
+          {/* De speler laadt alvast achter de foto, want dat duurt op een telefoon even. */}
+          {WEB && data && (
             <iframe
-              key={video.id}
-              src={`https://www.youtube.com/embed/${video.id}?autoplay=1&playsinline=1&rel=0`}
+              ref={speler}
+              src={`https://www.youtube.com/embed/${data.video.id}?enablejsapi=1&playsinline=1&rel=0`}
               title={video.titel}
               allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-              allowFullScreen
-              style={{ width: '100%', height: '100%', border: 0 }}
+              tabIndex={speelt ? 0 : -1}
+              onLoad={() => {
+                setKlaar(true);
+                if (speelt) startSpeler(video);
+              }}
+              style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', border: 0 }}
             />
-          ) : (
+          )}
+          {video && !(speelt && klaar) && (
             <Pressable
               onPress={() => speel(video)}
               accessibilityRole="button"
@@ -101,7 +126,11 @@ export default function KijkenScherm() {
                 <Image source={LOGO} style={styles.logo} resizeMode="contain" accessibilityLabel="NEO Radio" />
               </View>
               <View style={styles.speelKnop}>
-                <MaterialCommunityIcons name="play" size={36} color={kleuren.zwart} />
+                {speelt ? (
+                  <ActivityIndicator color={kleuren.zwart} />
+                ) : (
+                  <MaterialCommunityIcons name="play" size={36} color={kleuren.zwart} />
+                )}
               </View>
             </Pressable>
           )}
@@ -116,6 +145,19 @@ export default function KijkenScherm() {
               ? `Terugkijken · ${datumTekst(gekozen.datum.slice(0, 10))}`
               : 'Livestream van NEO Radio via YouTube'}
           </Text>
+          {speelt && (
+            // Op sommige telefoons blijft de video zwart. Dan kun je hem hier toch bekijken.
+            <Text
+              accessibilityRole="link"
+              style={styles.youtube}
+              onPress={() => {
+                setSpeelt(false);
+                openYoutube(video);
+              }}
+            >
+              Zie je geen beeld? Kijk op YouTube
+            </Text>
+          )}
           {fout && <Text style={styles.fout}>{fout}</Text>}
         </View>
       </View>
@@ -229,6 +271,13 @@ const styles = StyleSheet.create({
   ondertitel: {
     fontSize: 17,
     color: kleuren.grijs,
+  },
+  youtube: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: kleuren.zwart,
+    textDecorationLine: 'underline',
+    paddingVertical: 10,
   },
   fout: {
     fontSize: 17,

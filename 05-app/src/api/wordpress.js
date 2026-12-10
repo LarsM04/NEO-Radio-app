@@ -4,6 +4,7 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
+import { bewaar, pakBewaard } from '../lib/bewaard';
 import { rondVergetenAf } from '../lib/livescore';
 
 const BASIS_URL = 'https://www.neoradio.nl/wp-json';
@@ -37,7 +38,19 @@ async function haalOp(pad, basis = BASIS_URL) {
 // Nieuws
 export function haalNieuwsOp(categorieId) {
   const filter = categorieId ? `&categories=${categorieId}` : '';
-  return haalOp(`/wp/v2/posts?_embed&per_page=20${filter}`);
+  return haalOp(`/wp/v2/posts?_embed&_fields=id,date,title,content,_links,_embedded&per_page=20${filter}`).then(
+    (berichten) => {
+      bewaar(nieuwsSleutel(categorieId), berichten);
+      return berichten;
+    }
+  );
+}
+
+const nieuwsSleutel = (categorieId) => `nieuws-${categorieId ?? 'alles'}`;
+
+// Het nieuws van de vorige keer, of null. De website doet er soms seconden over, dit is er meteen.
+export function bewaardNieuws(categorieId) {
+  return pakBewaard(nieuwsSleutel(categorieId));
 }
 
 export function haalBerichtOp(id) {

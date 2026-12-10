@@ -11,10 +11,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { haalLivescoreOp, haalNieuwsOp } from '../../api/wordpress';
+import { bewaardNieuws, haalLivescoreOp, haalNieuwsOp } from '../../api/wordpress';
 import { RADIO_TEKST, SpeelKnop } from '../../components/Speler';
 import { kleuren } from '../../constants/kleuren';
 import { useTablet } from '../../constants/scherm';
+import { fotoVan } from '../../lib/nieuwsHelpers';
 import { useRadio } from '../../lib/radio';
 
 // Een paar extra kleuren uit het ontwerp die nog niet in kleuren.js staan.
@@ -72,15 +73,15 @@ export default function HomeScherm() {
   const kolom = tablet && styles.kolom;
 
   // "state" = het geheugen van het scherm. Verandert het, dan tekent het scherm zichzelf opnieuw.
-  const [nieuws, setNieuws] = useState([]); // de nieuwsberichten (eerst een leeg lijstje)
-  const [laden, setLaden] = useState(true); // true zolang we nog aan het ophalen zijn
+  const [nieuws, setNieuws] = useState(() => bewaardNieuws()?.slice(0, 3) ?? []); // de nieuwsberichten (eerst die van de vorige keer)
+  const [laden, setLaden] = useState(nieuws.length === 0); // true zolang we nog niets kunnen laten zien
   const [uitslagen, setUitslagen] = useState(null); // de wedstrijden van de laatste speelronde (null = nog aan het laden)
 
   // useEffect draait één keer als het scherm opent: dan halen we het nieuws op.
   useEffect(() => {
     haalNieuwsOp()
       .then((berichten) => setNieuws(berichten.slice(0, 3))) // alleen de 3 nieuwste
-      .catch(() => setNieuws([])) // lukt het niet (geen internet)? Dan een leeg lijstje
+      .catch(() => {}) // lukt het niet (geen internet)? Dan blijft staan wat er stond
       .finally(() => setLaden(false)); // klaar met laden
   }, []);
 
@@ -228,9 +229,7 @@ export default function HomeScherm() {
 
       <View style={kolommen}>
         {nieuws.map((bericht) => {
-          // De foto van het bericht zit diep verstopt in de data van WordPress.
-          // Het ?. betekent: "als het er is". Zo crasht de app niet als er geen foto is.
-          const fotoUrl = bericht._embedded?.['wp:featuredmedia']?.[0]?.source_url;
+          const fotoUrl = fotoVan(bericht);
 
           return (
             <View key={bericht.id} style={kolom}>

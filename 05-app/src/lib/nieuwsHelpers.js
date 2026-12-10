@@ -22,6 +22,12 @@ export const RUBRIEKEN = [
 
 const tekst = (v) => (typeof v === 'string' ? v : v?.rendered ?? '');
 
+// De foto van een WordPress-bericht. Liever de versie van 768 breed dan het origineel, dat is vaak 2560 breed.
+export function fotoVan(p) {
+  const media = p._embedded?.['wp:featuredmedia']?.[0];
+  return media?.media_details?.sizes?.medium_large?.source_url ?? media?.source_url ?? null;
+}
+
 // Maakt van een WordPress-bericht (of jullie eigen object) altijd hetzelfde object.
 export function naarBericht(p) {
   const html = tekst(p.content ?? p.tekst ?? p.inhoud ?? '');
@@ -31,7 +37,7 @@ export function naarBericht(p) {
     rubriek: p._embedded?.['wp:term']?.[0]?.[0]?.name ?? p.rubriek ?? p.categorie ?? 'Algemeen nieuws',
     datum: p.date ?? p.datum,
     auteur: p._embedded?.author?.[0]?.name ?? p.auteur ?? 'Studio NEO',
-    afbeelding: p._embedded?.['wp:featuredmedia']?.[0]?.source_url ?? p.afbeelding ?? p.foto ?? p.image ?? null,
+    afbeelding: fotoVan(p) ?? p.afbeelding ?? p.foto ?? p.image ?? null,
     blokken: htmlNaarBlokken(html),
   };
 }
