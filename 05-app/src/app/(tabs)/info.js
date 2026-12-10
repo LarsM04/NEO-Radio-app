@@ -198,7 +198,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   rijTitel: { fontSize: 17, fontWeight: '700', color: K.zwart },
-  rijSub: { fontSize: 15, color: K.grijs, marginTop: 2 },
+  rijSub: { fontSize: 17, color: K.grijs, marginTop: 2 },
   studioKaart: { borderWidth: 1, borderColor: K.rand, borderRadius: 14, padding: 16 },
   studioTekst: { fontSize: 17, lineHeight: 25, color: K.zwart },
   routeKnop: {
