@@ -7,7 +7,7 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'rea
 import { kleuren } from '../constants/kleuren';
 import { tikRadio, useRadio } from '../lib/radio';
 
-const TEKST = {
+export const RADIO_TEKST = {
   uit: 'Tik om te luisteren',
   laden: 'Radio laden…',
   aan: 'Je luistert live',
@@ -47,7 +47,7 @@ export function SpeelBalk() {
         <Pressable
           onPress={openSpeler}
           accessibilityRole="link"
-          accessibilityLabel={`NEO Radio, ${TEKST[staat]}. Open de speler`}
+          accessibilityLabel={`NEO Radio, ${RADIO_TEKST[staat]}. Open de speler`}
           style={styles.balkLinks}
         >
           {/* Alleen het rondje uit het logo: de rest valt links buiten het witte vakje. */}
@@ -58,7 +58,7 @@ export function SpeelBalk() {
             <Text style={styles.titel}>NEO Radio</Text>
             <Text style={styles.tekst} numberOfLines={1} accessibilityLiveRegion="polite">
               <Text style={styles.stip}>● </Text>
-              {TEKST[staat]}
+              {RADIO_TEKST[staat]}
             </Text>
           </View>
         </Pressable>
@@ -82,7 +82,7 @@ export function SpelerBlok() {
       <View style={styles.blokRij}>
         <SpeelKnop grootte={48} />
         <Text style={[styles.tekst, { flex: 1, fontWeight: '600' }]} accessibilityLiveRegion="polite">
-          {TEKST[staat]}
+          {RADIO_TEKST[staat]}
         </Text>
       </View>
     </View>
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   logoVak: { width: 48, height: 48, borderRadius: 10, overflow: 'hidden', backgroundColor: kleuren.wit },
   logo: { position: 'absolute', top: 2, right: 2, width: 110, height: 44 },
   titel: { fontSize: 17, fontWeight: '800', color: kleuren.wit },
-  tekst: { fontSize: 15, color: kleuren.wit },
+  tekst: { fontSize: 17, color: kleuren.wit },
   stip: { color: kleuren.liveRood },
   blok: { marginTop: 'auto', backgroundColor: kleuren.zwart, borderRadius: 14, padding: 14, gap: 12 },
   blokRij: { flexDirection: 'row', alignItems: 'center', gap: 12 },

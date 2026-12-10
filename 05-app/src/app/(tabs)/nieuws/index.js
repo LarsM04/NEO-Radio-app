@@ -4,30 +4,34 @@ import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { haalNieuwsOp } from '../../../api/wordpress';
+import Foutmelding from '../../../components/Foutmelding';
+import { useTablet } from '../../../constants/scherm';
 import { K, RUBRIEKEN, maakDatum, naarBericht } from '../../../lib/nieuwsHelpers';
 
 export default function NieuwsScherm() {
+  const tablet = useTablet(); // drie kolommen (ontwerp iPad · 8)
   const [berichten, setBerichten] = useState([]);
   const [laden, setLaden] = useState(true);
-  const [fout, setFout] = useState(null);
+  const [fout, setFout] = useState(false);
+  const [poging, setPoging] = useState(0); // telt op bij "Opnieuw proberen"
   const [rubriek, setRubriek] = useState(RUBRIEKEN[0]);
 
   useEffect(() => {
     let actueel = true; // snel wisselen van rubriek: een oud antwoord mag de lijst niet overschrijven
     setLaden(true);
-    setFout(null);
+    setFout(false);
     haalNieuwsOp(rubriek.id)
       .then((lijst) => actueel && setBerichten(lijst.map(naarBericht)))
-      .catch((e) => actueel && setFout(e.message))
+      .catch(() => actueel && setFout(true))
       .finally(() => actueel && setLaden(false));
     return () => { actueel = false; };
-  }, [rubriek]);
+  }, [rubriek, poging]);
 
   return (
     <SafeAreaView style={s.scherm} edges={['top']}>
-      <Text style={s.kop} accessibilityRole="header">Nieuws</Text>
+      <Text style={[s.kop, tablet && s.breed]} accessibilityRole="header">Nieuws</Text>
 
-      <View>
+      <View style={tablet && s.breed}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.knoppen}>
           {RUBRIEKEN.map((r) => (
             <Pressable key={r.naam} onPress={() => setRubriek(r)} accessibilityRole="button"
@@ -42,16 +46,22 @@ export default function NieuwsScherm() {
       {laden ? (
         <ActivityIndicator style={{ marginTop: 40 }} size="large" color={K.groen} />
       ) : fout ? (
-        <Text style={s.leeg}>{fout}</Text>
+        <Foutmelding
+          tekst="Het nieuws kan nu niet geladen worden. Kijk of je internet hebt."
+          opnieuw={() => setPoging(poging + 1)}
+        />
       ) : (
         <FlatList
+          key={tablet ? 'tablet' : 'telefoon'} // het aantal kolommen mag niet zomaar wisselen
+          numColumns={tablet ? 3 : 1}
+          columnWrapperStyle={tablet && s.kolommen}
           data={berichten}
           keyExtractor={(b) => b.id}
-          contentContainerStyle={s.lijst}
+          contentContainerStyle={[s.lijst, tablet && s.breed]}
           ListEmptyComponent={<Text style={s.leeg}>Er is nog geen nieuws in deze rubriek.</Text>}
           renderItem={({ item }) => (
             <Link href={`/nieuws/${item.id}`} asChild>
-              <Pressable style={s.kaart} accessibilityRole="button" accessibilityLabel={`Lees meer: ${item.titel}`}>
+              <Pressable style={tablet ? s.kaartTablet : s.kaart} accessibilityRole="button" accessibilityLabel={`Lees meer: ${item.titel}`}>
                 {item.afbeelding ? (
                   <Image source={{ uri: item.afbeelding }} style={s.foto} />
                 ) : (
@@ -74,6 +84,11 @@ export default function NieuwsScherm() {
   );
 }
 
+const KAART = {
+  backgroundColor: K.wit, borderRadius: 16, marginBottom: 16, overflow: 'hidden', elevation: 4,
+  shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 6 },
+};
+
 const s = StyleSheet.create({
   scherm: { flex: 1, backgroundColor: K.wit },
   kop: { fontSize: 32, fontWeight: '800', color: K.zwart, paddingHorizontal: 16, paddingTop: 8 },
@@ -83,17 +98,17 @@ const s = StyleSheet.create({
     backgroundColor: K.licht, borderWidth: 1, borderColor: K.rand,
   },
   knopActief: { backgroundColor: K.groen, borderColor: K.groen },
-  knopTekst: { fontSize: 16, fontWeight: '700', color: K.zwart },
-  lijst: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: 16, paddingBottom: 140 },
-  kaart: {
-    backgroundColor: K.wit, borderRadius: 16, marginBottom: 16, overflow: 'hidden', elevation: 4,
-    shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 6 },
-  },
+  knopTekst: { fontSize: 17, fontWeight: '700', color: K.zwart },
+  lijst: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: 16, paddingBottom: 32 },
+  kaart: KAART,
+  kaartTablet: { ...KAART, flex: 1, maxWidth: '32%' },
+  kolommen: { gap: 16 },
+  breed: { width: '100%', maxWidth: 1100, alignSelf: 'center' },
   foto: { width: '100%', aspectRatio: 16 / 9 },
-  rubriek: { color: K.grijs, fontWeight: '700', fontSize: 14, marginBottom: 6 },
+  rubriek: { color: K.grijs, fontWeight: '700', fontSize: 17, marginBottom: 6 },
   titel: { color: K.zwart, fontWeight: '800', fontSize: 20, lineHeight: 26 },
-  rij: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14, minHeight: 32 },
-  datum: { color: K.grijs, fontSize: 14 },
-  meer: { color: K.zwart, fontWeight: '800', fontSize: 13 },
+  rij: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, justifyContent: 'space-between', alignItems: 'center', marginTop: 14, minHeight: 32 },
+  datum: { color: K.grijs, fontSize: 17 },
+  meer: { color: K.zwart, fontWeight: '800', fontSize: 17 },
   leeg: { fontSize: 17, color: K.grijs, textAlign: 'center', marginTop: 40, paddingHorizontal: 16 },
 });

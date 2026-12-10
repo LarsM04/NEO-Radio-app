@@ -43,5 +43,5 @@ const s = StyleSheet.create({
     width: 44, height: 44, borderRadius: 22, backgroundColor: K.licht, alignItems: 'center', justifyContent: 'center',
   },
   titel: { fontSize: 17, fontWeight: '700', color: K.zwart },
-  sub: { fontSize: 15, color: K.grijs, marginTop: 2 },
+  sub: { fontSize: 17, color: K.grijs, marginTop: 2 },
 });

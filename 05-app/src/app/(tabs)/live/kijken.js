@@ -4,11 +4,22 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import { haalVideoOp } from '../../../api/wordpress';
 import { datumTekst } from '../../../components/beheer/hulp';
 import { kleuren } from '../../../constants/kleuren';
+import { useTablet } from '../../../constants/scherm';
 import { stopRadio, useRadio } from '../../../lib/radio';
 
 const LOGO = require('../../../../assets/neo-logo.png');
@@ -24,6 +35,7 @@ export default function KijkenScherm() {
   const [gekozen, setGekozen] = useState(null); // een video uit Terugkijken, of null voor de livestream
   const [speelt, setSpeelt] = useState(false);
   const scroll = useRef(null);
+  const tablet = useTablet(); // video links, Terugkijken rechts (ontwerp iPad · 10)
 
   useEffect(() => {
     const melding = 'De video kan nu niet geladen worden. Probeer het later opnieuw.';
@@ -57,55 +69,59 @@ export default function KijkenScherm() {
   }
 
   return (
-    <ScrollView ref={scroll} style={styles.scherm} contentContainerStyle={styles.inhoud}>
-      <View style={styles.video}>
-        {!video ? (
-          !fout && <ActivityIndicator color={kleuren.wit} />
-        ) : speelt ? (
-          <iframe
-            key={video.id}
-            src={`https://www.youtube.com/embed/${video.id}?autoplay=1&playsinline=1&rel=0`}
-            title={video.titel}
-            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-            allowFullScreen
-            style={{ width: '100%', height: '100%', border: 0 }}
-          />
-        ) : (
-          <Pressable
-            onPress={() => speel(video)}
-            accessibilityRole="button"
-            accessibilityLabel={`${video.titel} afspelen`}
-            style={styles.vlak}
-          >
-            <Image source={{ uri: foto(video) }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-            {data.live && !gekozen && (
-              <View style={styles.liveLabel}>
-                <View style={styles.witStipje} />
-                <Text style={styles.liveTekst}>LIVE</Text>
+    <ScrollView ref={scroll} style={styles.scherm} contentContainerStyle={[styles.inhoud, tablet && styles.kolommen]}>
+      <View style={tablet && styles.links}>
+        <View style={[styles.video, tablet && styles.videoTablet]}>
+          {!video ? (
+            !fout && <ActivityIndicator color={kleuren.wit} />
+          ) : speelt ? (
+            <iframe
+              key={video.id}
+              src={`https://www.youtube.com/embed/${video.id}?autoplay=1&playsinline=1&rel=0`}
+              title={video.titel}
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              allowFullScreen
+              style={{ width: '100%', height: '100%', border: 0 }}
+            />
+          ) : (
+            <Pressable
+              onPress={() => speel(video)}
+              accessibilityRole="button"
+              accessibilityLabel={`${video.titel} afspelen`}
+              style={styles.vlak}
+            >
+              <Image source={{ uri: foto(video) }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+              {data.live && !gekozen && (
+                <View style={styles.liveLabel}>
+                  <View style={styles.witStipje} />
+                  <Text style={styles.liveTekst}>LIVE</Text>
+                </View>
+              )}
+              <View style={styles.logoVak}>
+                <Image source={LOGO} style={styles.logo} resizeMode="contain" accessibilityLabel="NEO Radio" />
               </View>
-            )}
-            <View style={styles.logoVak}>
-              <Image source={LOGO} style={styles.logo} resizeMode="contain" accessibilityLabel="NEO Radio" />
-            </View>
-            <View style={styles.speelKnop}>
-              <MaterialCommunityIcons name="play" size={36} color={kleuren.zwart} />
-            </View>
-          </Pressable>
-        )}
-      </View>
+              <View style={styles.speelKnop}>
+                <MaterialCommunityIcons name="play" size={36} color={kleuren.zwart} />
+              </View>
+            </Pressable>
+          )}
+        </View>
 
-      <View style={styles.tekst}>
-        <Text style={styles.titel} accessibilityRole="header">
-          {gekozen ? gekozen.titel : 'NEO Radio live'}
-        </Text>
-        <Text style={styles.ondertitel}>
-          {gekozen ? `Terugkijken · ${datumTekst(gekozen.datum.slice(0, 10))}` : 'Livestream van NEO Radio via YouTube'}
-        </Text>
-        {fout && <Text style={styles.fout}>{fout}</Text>}
+        <View style={styles.tekst}>
+          <Text style={styles.titel} accessibilityRole="header">
+            {gekozen ? gekozen.titel : 'NEO Radio live'}
+          </Text>
+          <Text style={styles.ondertitel}>
+            {gekozen
+              ? `Terugkijken · ${datumTekst(gekozen.datum.slice(0, 10))}`
+              : 'Livestream van NEO Radio via YouTube'}
+          </Text>
+          {fout && <Text style={styles.fout}>{fout}</Text>}
+        </View>
       </View>
 
       {data?.terugkijken?.length > 0 && (
-        <View style={styles.terugkijken}>
+        <View style={[styles.terugkijken, tablet && styles.rechts]}>
           <Text style={styles.kop} accessibilityRole="header">
             Terugkijken
           </Text>
@@ -148,6 +164,10 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingBottom: 32,
   },
+  kolommen: { maxWidth: 1200, flexDirection: 'row', alignItems: 'flex-start', gap: 24, padding: 24 },
+  links: { flex: 1 },
+  rechts: { width: 300, paddingHorizontal: 0 },
+  videoTablet: { borderRadius: 16, overflow: 'hidden' },
   video: {
     width: '100%',
     aspectRatio: 16 / 9,
@@ -173,7 +193,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   witStipje: { width: 7, height: 7, borderRadius: 4, backgroundColor: kleuren.wit, marginRight: 5 },
-  liveTekst: { color: kleuren.wit, fontWeight: '800', fontSize: 13 },
+  liveTekst: { color: kleuren.wit, fontWeight: '800', fontSize: 14 },
   logoVak: {
     position: 'absolute',
     top: 12,
@@ -207,11 +227,11 @@ const styles = StyleSheet.create({
     color: kleuren.zwart,
   },
   ondertitel: {
-    fontSize: 15,
+    fontSize: 17,
     color: kleuren.grijs,
   },
   fout: {
-    fontSize: 15,
+    fontSize: 17,
     color: kleuren.liveRood,
     marginTop: 8,
   },
@@ -256,7 +276,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   programma: {
-    fontSize: 13,
+    fontSize: 17,
     fontWeight: '700',
     color: kleuren.grijs,
   },

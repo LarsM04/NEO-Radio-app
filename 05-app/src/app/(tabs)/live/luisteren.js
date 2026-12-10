@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Programmas from '../../../components/Programmas';
 import { SpeelKnop } from '../../../components/Speler';
 import { kleuren } from '../../../constants/kleuren';
+import { useTablet } from '../../../constants/scherm';
 import { useRadio } from '../../../lib/radio';
 
 const TEKST = {
@@ -18,10 +19,11 @@ const TEKST = {
 
 export default function LuisterenScherm() {
   const staat = useRadio();
+  const tablet = useTablet(); // speler links, programma's rechts (ontwerp iPad · 9)
 
   return (
-    <ScrollView style={styles.scherm}>
-      <View style={styles.speler}>
+    <ScrollView style={styles.scherm} contentContainerStyle={tablet && styles.kolommen}>
+      <View style={[styles.speler, tablet && styles.spelerTablet]}>
         <View style={styles.liveLabel}>
           <View style={styles.witStipje} />
           <Text style={styles.liveTekst}>LIVE</Text>
@@ -40,18 +42,18 @@ export default function LuisterenScherm() {
         </Text>
       </View>
 
-      <Link href="/live/kijken" asChild>
-        <Pressable style={styles.kijken}>
-          <MaterialCommunityIcons name="television-play" size={28} color={kleuren.zwart} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.kijkenTitel}>Liever kijken?</Text>
-            <Text style={styles.kijkenTekst}>Ga naar Live kijken</Text>
-          </View>
-          <MaterialCommunityIcons name="chevron-right" size={28} color={kleuren.zwart} />
-        </Pressable>
-      </Link>
+      <View style={tablet ? styles.rechts : styles.onder}>
+        <Link href="/live/kijken" asChild>
+          <Pressable style={styles.kijken}>
+            <MaterialCommunityIcons name="television-play" size={28} color={kleuren.zwart} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.kijkenTitel}>Liever kijken?</Text>
+              <Text style={styles.kijkenTekst}>Ga naar Live kijken</Text>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={28} color={kleuren.zwart} />
+          </Pressable>
+        </Link>
 
-      <View style={styles.programmas}>
         <Programmas />
       </View>
     </ScrollView>
@@ -97,12 +99,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    margin: 16,
+    marginBottom: 16,
     padding: 18,
     borderRadius: 16,
     backgroundColor: kleuren.groen,
   },
   kijkenTitel: { color: kleuren.zwart, fontSize: 19, fontWeight: '800' },
   kijkenTekst: { color: kleuren.zwart, fontSize: 17, marginTop: 2 },
-  programmas: { paddingHorizontal: 16, paddingBottom: 32 },
+  onder: { padding: 16, paddingBottom: 32 },
+  kolommen: {
+    width: '100%',
+    maxWidth: 1200,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 24,
+    padding: 24,
+  },
+  spelerTablet: { flex: 1.1, borderRadius: 24 },
+  rechts: { flex: 1 },
 });

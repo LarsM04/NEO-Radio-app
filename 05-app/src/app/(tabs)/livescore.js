@@ -398,7 +398,7 @@ const styles = StyleSheet.create({
     color: k.zwart,
   },
   ondertitel: {
-    fontSize: 15,
+    fontSize: 17,
     color: k.grijs,
     marginTop: 2,
   },
@@ -416,13 +416,13 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   medewerkersTekst: {
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: '600',
     color: k.grijs,
   },
   fout: {
     color: k.liveRood,
-    fontSize: 15,
+    fontSize: 17,
     marginBottom: 12,
   },
   laden: {
@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
   },
   leeg: {
     color: k.grijs,
-    fontSize: 16,
+    fontSize: 17,
     textAlign: 'center',
     marginTop: 24,
   },
@@ -442,7 +442,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   balkTekst: {
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '800',
     color: k.zwart,
     textAlign: 'center',
@@ -476,7 +476,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   klasseTekst: {
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: '900',
     color: k.zwart,
   },
@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   clubNaam: {
-    fontSize: 16,
+    fontSize: 17,
     color: k.zwart,
     textAlign: 'center',
   },
@@ -513,7 +513,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   status: {
-    fontSize: 13,
+    fontSize: 17,
     color: k.grijs,
   },
   gebeurtenissen: {
@@ -531,7 +531,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   gebeurtenisTekst: {
-    fontSize: 15,
+    fontSize: 17,
     color: k.zwart,
   },
   minuut: {
@@ -562,7 +562,7 @@ const styles = StyleSheet.create({
     borderColor: k.zwart,
   },
   chipTekst: {
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: '800',
     color: k.zwart,
   },
@@ -588,7 +588,7 @@ const styles = StyleSheet.create({
   },
   uitslagNaam: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 17,
     color: k.zwart,
   },
   uitslagScore: {

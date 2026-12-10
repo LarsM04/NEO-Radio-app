@@ -3,27 +3,32 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { haalBerichtOp } from '../../../api/wordpress';
+import Foutmelding from '../../../components/Foutmelding';
 import { K, maakDatum, naarBericht } from '../../../lib/nieuwsHelpers';
 
 export default function NieuwsberichtScherm() {
   const { id } = useLocalSearchParams();
   const [bericht, setBericht] = useState(null);
   const [laden, setLaden] = useState(true);
-  const [fout, setFout] = useState(null);
+  const [poging, setPoging] = useState(0); // telt op bij "Opnieuw proberen"
 
   useEffect(() => {
+    setLaden(true);
     haalBerichtOp(id)
       .then((p) => setBericht(naarBericht(p)))
-      .catch((e) => setFout(e.message))
+      .catch(() => setBericht(null))
       .finally(() => setLaden(false));
-  }, [id]);
+  }, [id, poging]);
 
   return (
     <View style={s.scherm}>
       {laden ? (
         <ActivityIndicator style={{ marginTop: 40 }} size="large" color={K.groen} />
       ) : !bericht ? (
-        <Text style={s.leeg}>{fout ?? 'Dit bericht is niet gevonden.'}</Text>
+        <Foutmelding
+          tekst="Dit bericht kan nu niet geladen worden. Kijk of je internet hebt."
+          opnieuw={() => setPoging(poging + 1)}
+        />
       ) : (
         <ScrollView contentContainerStyle={s.inhoud}>
           {bericht.afbeelding && <Image source={{ uri: bericht.afbeelding }} style={s.foto} />}
@@ -54,19 +59,18 @@ export default function NieuwsberichtScherm() {
 
 const s = StyleSheet.create({
   scherm: { flex: 1, backgroundColor: K.wit },
-  inhoud: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingBottom: 140 },
+  inhoud: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingBottom: 32 },
   foto: { width: '100%', aspectRatio: 16 / 9 },
   pil: {
     alignSelf: 'flex-start', backgroundColor: K.licht, borderColor: K.rand, borderWidth: 1,
     borderRadius: 20, paddingHorizontal: 14, paddingVertical: 6, marginBottom: 14,
   },
-  pilTekst: { color: K.zwart, fontWeight: '700', fontSize: 15 },
+  pilTekst: { color: K.zwart, fontWeight: '700', fontSize: 17 },
   titel: { fontSize: 30, lineHeight: 36, fontWeight: '800', color: K.zwart },
-  meta: { fontSize: 15, color: K.grijs, marginTop: 12 },
+  meta: { fontSize: 17, color: K.grijs, marginTop: 12 },
   lijn: { height: 1, backgroundColor: K.rand, marginVertical: 18 },
   tekst: { fontSize: 20, lineHeight: 31, color: K.zwart, marginBottom: 20 },
   inleiding: { fontWeight: '700' },
   tussenkop: { fontSize: 24, lineHeight: 30, fontWeight: '800', color: K.zwart, marginTop: 16, marginBottom: 8 },
   punt: { flexDirection: 'row', gap: 10 },
-  leeg: { fontSize: 17, color: K.grijs, textAlign: 'center', marginTop: 40, paddingHorizontal: 16 },
 });
