@@ -1,9 +1,9 @@
 import { kleuren } from '../constants/kleuren';
+import { htmlNaarBlokken, ontcijfer } from './nieuwsTekst';
 
 // Kleuren: eerst die van jullie kleuren.js, anders de huisstijlkleur uit het onderzoek.
 export const K = {
   groen: kleuren.groen ?? '#81BB19',
-  donkergroen: kleuren.donkergroen ?? '#355F13',
   zwart: kleuren.zwart ?? '#171614',
   wit: kleuren.wit ?? '#FFFFFF',
   licht: '#F3F6EE',
@@ -20,11 +20,6 @@ export const RUBRIEKEN = [
   { naam: "Theo's Mening", id: 131 },
 ];
 
-const ontcijfer = (s = '') =>
-  String(s)
-    .replace(/&#8217;|&rsquo;/g, '’').replace(/&#8211;|&ndash;/g, '–').replace(/&#8230;/g, '…')
-    .replace(/&#038;|&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"');
-
 const tekst = (v) => (typeof v === 'string' ? v : v?.rendered ?? '');
 
 // Maakt van een WordPress-bericht (of jullie eigen object) altijd hetzelfde object.
@@ -37,15 +32,8 @@ export function naarBericht(p) {
     datum: p.date ?? p.datum,
     auteur: p._embedded?.author?.[0]?.name ?? p.auteur ?? 'Studio NEO',
     afbeelding: p._embedded?.['wp:featuredmedia']?.[0]?.source_url ?? p.afbeelding ?? p.foto ?? p.image ?? null,
-    alineas: htmlNaarAlineas(html),
+    blokken: htmlNaarBlokken(html),
   };
-}
-
-export function htmlNaarAlineas(html = '') {
-  return html
-    .split(/<\/p>|<br\s*\/?>\s*<br\s*\/?>/i)
-    .map((a) => ontcijfer(a.replace(/<[^>]+>/g, '')).trim())
-    .filter(Boolean);
 }
 
 export const maakDatum = (iso) =>
