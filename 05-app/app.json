@@ -23,6 +23,12 @@
       "expo-font",
       "expo-secure-store"
     ],
-    "scheme": "neoradio"
+    "scheme": "neoradio",
+    "extra": {
+      "eas": {
+        "projectId": "95cd5b55-63d5-4002-8da3-9c346289cab4"
+      }
+    },
+    "owner": "larsmudde04"
   }
 }
