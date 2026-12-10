@@ -14,10 +14,10 @@ function Terug() {
       onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       accessibilityRole="button"
       hitSlop={12}
-      style={{ flexDirection: 'row', alignItems: 'center' }}
+      style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingRight: 12 }}
     >
-      <MaterialCommunityIcons name="chevron-left" size={28} color={kleuren.zwart} />
-      <Text style={{ fontSize: 17, fontWeight: '600', color: kleuren.zwart }}>Terug</Text>
+      <MaterialCommunityIcons name="chevron-left" size={34} color={kleuren.zwart} />
+      <Text style={{ fontSize: 19, fontWeight: '700', color: kleuren.zwart }}>Terug</Text>
     </Pressable>
   );
 }

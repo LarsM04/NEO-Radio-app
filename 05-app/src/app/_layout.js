@@ -9,8 +9,6 @@ export default function RootLayout() {
     <>
       <Stack screenOptions={kopbalk}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="nieuws/[id]" options={{ title: 'Nieuwsbericht' }} />
-        <Stack.Screen name="live/luisteren" options={{ title: 'Live luisteren' }} />
         {/* Beheer: scores invoeren langs het veld, alleen voor medewerkers */}
         <Stack.Screen name="beheer" options={{ headerShown: false }} />
       </Stack>

@@ -2,18 +2,20 @@
 // het NEO-logo en een witte afspeelknop, daaronder "Terugkijken" met de vorige video's.
 // Alles komt uit /neo/v1/video van de eigen plugin (dezelfde video's als op neoradio.nl/live-kijken).
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { haalVideoOp } from '../../../api/wordpress';
 import { datumTekst } from '../../../components/beheer/hulp';
 import { kleuren } from '../../../constants/kleuren';
+import { stopRadio, useRadio } from '../../../lib/radio';
 
 const LOGO = require('../../../../assets/neo-logo.png');
 const WEB = Platform.OS === 'web';
 
 const foto = (video) => `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;
-// "Theo-Logica: Michel Zuijdervliet" -> "Theo-Logica" (het groene labeltje op de kaart).
+// "Theo-Logica: Michel Zuijdervliet" -> "Theo-Logica" (het labeltje op de kaart).
 const programma = (video) => (video.titel.includes(':') ? video.titel.split(':')[0] : null);
 
 export default function KijkenScherm() {
@@ -31,10 +33,20 @@ export default function KijkenScherm() {
       .catch(() => setFout(melding));
   }, []);
 
+  // Ga je naar een ander scherm, dan stopt de video. Anders hoor je hem straks door de radio heen.
+  useFocusEffect(useCallback(() => () => setSpeelt(false), []));
+
+  // Zet je de radio aan in de zijbalk, dan stopt de video ook.
+  const radioStaat = useRadio();
+  useEffect(() => {
+    if (radioStaat === 'laden' || radioStaat === 'aan') setSpeelt(false);
+  }, [radioStaat]);
+
   const video = gekozen ?? data?.video;
 
   // In de browser speelt de video in de app. In Expo Go is er geen iframe, daar opent YouTube.
   function speel(v) {
+    stopRadio();
     if (!WEB) {
       Linking.openURL(`https://www.youtube.com/watch?v=${v.id}`);
       return;
@@ -246,7 +258,7 @@ const styles = StyleSheet.create({
   programma: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#3f7a12', // donkergroen labeltje uit het ontwerp
+    color: kleuren.grijs,
   },
   kaartTitel: {
     fontSize: 17,
